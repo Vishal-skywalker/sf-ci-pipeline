@@ -111,13 +111,34 @@ jobs:
             --wait 20
 
           ORG_INFO=$(sf org display --target-org "$ALIAS" --json)
-          USERNAME=$(echo "$ORG_INFO" | jq -r '.result.username')
+          echo "sf org display --json (password fields redacted):"
+          echo "$ORG_INFO" | jq 'del(.result.password, .result.sfdxAuthUrl, .result.accessToken)'
 
-          PASSWORD=$(sf org generate password \
+          USERNAME=$(echo "$ORG_INFO" | jq -r '.result.username')
+          echo "Scratch org username: $USERNAME"
+          echo "Scratch org alias: $ALIAS"
+
+          echo "Running: sf org generate password --target-org $ALIAS --length 20 --complexity 5 --json"
+          set +e
+          PASSWORD_JSON=$(sf org generate password \
             --target-org "$ALIAS" \
-            --length 12 \
+            --length 20 \
             --complexity 5 \
-            --json | jq -r 'if (.result | type) == "array" then .result[0].password else .result.password end')
+            --json)
+          PASSWORD_EXIT=$?
+          set -e
+
+          echo "sf org generate password exit code: $PASSWORD_EXIT"
+          echo "sf org generate password --json (password redacted):"
+          echo "$PASSWORD_JSON" | jq 'if (.result | type) == "array" then .result |= map(del(.password)) else .result |= (if type == "object" then del(.password) else . end) end' || echo "$PASSWORD_JSON"
+
+          if [ "$PASSWORD_EXIT" -ne 0 ]; then
+            echo "sf org generate password failed."
+            exit "$PASSWORD_EXIT"
+          fi
+
+          PASSWORD=$(echo "$PASSWORD_JSON" | jq -r 'if (.result | type) == "array" then .result[0].password else .result.password end')
+          echo "Parsed password value present: $([ -n "$PASSWORD" ] && [ "$PASSWORD" != "null" ] && echo yes || echo no)"
 
           if [ -z "$PASSWORD" ] || [ "$PASSWORD" = "null" ]; then
             echo "Failed to generate scratch org password."

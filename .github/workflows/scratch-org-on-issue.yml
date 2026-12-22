@@ -94,11 +94,11 @@ jobs:
           echo "Scratch org username: $USERNAME"
           echo "Scratch org alias: $ALIAS"
 
-          echo "Running: sf org generate password --target-org $ALIAS --length 12 --complexity 5 --json"
+          echo "Running: sf org generate password --target-org $ALIAS --length 20 --complexity 5 --json"
           set +e
           PASSWORD_JSON=$(sf org generate password \
             --target-org "$ALIAS" \
-            --length 12 \
+            --length 20 \
             --complexity 5 \
             --json)
           PASSWORD_EXIT=$?
